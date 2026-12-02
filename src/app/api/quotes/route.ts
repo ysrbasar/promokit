@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { QuoteRequestSchema } from "@/lib/quote/schema";
+import { sendQuoteMails } from "@/lib/server/mail";
 import { QuoteError, createQuote } from "@/lib/server/quotes";
 
 /** POST /api/quotes (multipart/form-data: payload=JSON, attachment=dosya) */
@@ -25,6 +26,7 @@ export async function POST(req: Request) {
   const file = form.get("attachment");
   try {
     const q = await createQuote(parsed.data, file instanceof File ? file : null);
+    await sendQuoteMails(q); // hata kaydı bozmaz (mail.ts içinde yakalanır)
     return NextResponse.json({ id: q.id }, { status: 201 });
   } catch (e) {
     if (e instanceof QuoteError) {

@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import path from "node:path";
 import type { Order } from "../payment/orderState";
 import { RUNTIME_DIR, readJson, writeJson } from "./jsonStore";
+import { mailConfigured, sendOrderPaidMails } from "./mail";
 import { listNames } from "./storage";
 
 /** Kartla ödenen siparişler: data/runtime/orders/<id>.json (git'e girmez) */
@@ -25,8 +26,12 @@ export async function getOrder(id: string): Promise<Order | null> {
   return readJson<Order>(file(id));
 }
 
+/** Kaydeder; sipariş ilk kez "Ödendi" olduğunda müşteriye ve yöneticiye e-posta gider (webhook, durum sorgusu veya panel — hangisi önce gelirse) */
 export async function saveOrder(o: Order) {
+  const notify = o.status === "paid" && !o.paidMailSentAt && mailConfigured();
+  if (notify) o.paidMailSentAt = new Date().toISOString();
   await writeJson(file(o.id), { ...o, updatedAt: new Date().toISOString() });
+  if (notify) await sendOrderPaidMails(o);
 }
 
 export async function listOrders(): Promise<Order[]> {

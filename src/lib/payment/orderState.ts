@@ -29,6 +29,8 @@ export type Order = {
   paymentUrl: string | null;
   testMode: boolean;
   processedEvents: number[];
+  /** Ödeme onayı e-postalarının gönderildiği an (tekrar gönderilmesin) */
+  paidMailSentAt?: string | null;
   history: { at: string; status: OrderStatus; source: "checkout" | "webhook" | "status" | "admin"; note?: string }[];
 };
 
