@@ -78,7 +78,6 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
         <select name="kaynak" defaultValue={kaynak} className="h-11 rounded-full border border-line-strong bg-paper px-4 text-sm" aria-label="Kaynak filtresi">
           <option value="">Tüm kaynaklar</option>
           <option value="ipromosyon">ipromosyon ({products.filter((p) => p.supplier === "ipromosyon").length})</option>
-          <option value="prmstk">prmstk ({products.filter((p) => p.supplier === "prmstk").length})</option>
         </select>
         <input name="q" defaultValue={q} placeholder="Ad veya ürün kodu" className="h-11 min-w-64 flex-1 rounded-full border border-line-strong bg-paper px-5 text-sm" />
         <select name="durum" defaultValue={durum} className="h-11 rounded-full border border-line-strong bg-paper px-4 text-sm" aria-label="Durum filtresi">
