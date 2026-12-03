@@ -31,6 +31,8 @@ export type Order = {
   processedEvents: number[];
   /** Ödeme onayı e-postalarının gönderildiği an (tekrar gönderilmesin) */
   paidMailSentAt?: string | null;
+  /** Panelden silindiği an. Kayıt durur: silinen siparişe sonradan ödeme gelirse listeye geri döner. */
+  deletedAt?: string | null;
   history: { at: string; status: OrderStatus; source: "checkout" | "webhook" | "status" | "admin"; note?: string }[];
 };
 
@@ -57,6 +59,7 @@ export function applyPaymentStatus(o: Order, s: OdemeixStatus, source: Order["hi
   const settled = o.status === "paid" || o.status === "refunded";
   if (settled && next !== "refunded") return false;
   o.status = next;
+  if (next === "paid") o.deletedAt = null;
   if (extra.paidTotal != null) o.paidTotal = extra.paidTotal;
   if (extra.token) o.sessionToken = extra.token;
   o.history.push({ at: new Date().toISOString(), status: next, source, note: extra.note });

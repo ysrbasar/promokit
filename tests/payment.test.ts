@@ -26,6 +26,17 @@ describe("Ödemeix webhook imzası", () => {
   });
 });
 
+describe("silinen sipariş", () => {
+  it("sonradan ödenirse listeye geri döner; başka durumda silinmiş kalır", async () => {
+    const { applyPaymentStatus } = await import("@/lib/payment/orderState");
+    const o = { status: "awaiting_payment", deletedAt: "2026-12-03", history: [] } as unknown as Parameters<typeof applyPaymentStatus>[0];
+    applyPaymentStatus(o, "expired", "webhook");
+    expect(o.deletedAt).toBe("2026-12-03");
+    applyPaymentStatus(o, "succeeded", "webhook");
+    expect(o.deletedAt).toBeNull();
+  });
+});
+
 describe("sepet tutarı (sunucuda)", () => {
   const priced = (code: string, price: number, over = {}) => product(code, { price, priceType: "source", priceCurrency: "TRY", vatRate: 20, ...over });
 

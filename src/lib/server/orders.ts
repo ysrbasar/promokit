@@ -34,6 +34,14 @@ export async function saveOrder(o: Order) {
   if (notify) await sendOrderPaidMails(o);
 }
 
+/** Panelden silme / geri alma. Doğrudan yazılır: eski ödenmiş sipariş silinirken müşteriye e-posta gitmesin. */
+export async function setOrderDeleted(id: string, deleted: boolean): Promise<boolean> {
+  const o = await getOrder(id);
+  if (!o) return false;
+  await writeJson(file(id), { ...o, deletedAt: deleted ? new Date().toISOString() : null });
+  return true;
+}
+
 export async function listOrders(): Promise<Order[]> {
   const names = (await listNames(ORDERS_DIR)).filter((f) => f.endsWith(".json"));
   const all = await Promise.all(names.map((n) => readJson<Order>(path.join(ORDERS_DIR, n))));

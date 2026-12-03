@@ -1,4 +1,4 @@
-import { mkdir, readdir, readFile, rename, stat, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { Store } from "@netlify/blobs";
 
@@ -79,6 +79,13 @@ export async function writeData(file: string, data: string | Uint8Array): Promis
   const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
   await writeFile(tmp, data);
   await rename(tmp, file);
+}
+
+/** Kaydı kalıcı olarak siler; zaten yoksa hata vermez */
+export async function removeData(file: string): Promise<void> {
+  const key = blobKey(file);
+  if (key) await (await blobs()).delete(key);
+  else await rm(file, { force: true });
 }
 
 /** Klasördeki dosya adları (alt klasörler hariç) */

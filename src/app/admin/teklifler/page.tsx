@@ -1,9 +1,11 @@
 import { QuoteStatusSelect } from "@/components/admin/AdminWidgets";
 import { ProfitSummary } from "@/components/admin/ProfitSummary";
+import { RecordButton } from "@/components/admin/RecordButton";
 import { formatMoney } from "@/lib/catalog/pricing";
 import type { StockStatus } from "@/lib/catalog/schema";
 import { STOCK_LABEL } from "@/lib/catalog/stock";
 import { sumProfits } from "@/lib/quote/profit";
+import { mailConfigured } from "@/lib/server/mail";
 import { listQuotesWithProfit } from "@/lib/server/quotes";
 
 export default async function AdminQuotes() {
@@ -14,7 +16,7 @@ export default async function AdminQuotes() {
   return (
     <div>
       <h1 className="text-4xl">Teklif talepleri</h1>
-      <p className="mt-2 text-sm text-muted">E-posta/CRM bildirimi yapılandırılmadı; yeni talepleri buradan takip edin. Kâr hesabı liste fiyatı (KDV hariç) ile alış fiyatı arasındaki farktır; baskı ve ambalaj dahil değildir.</p>
+      <p className="mt-2 text-sm text-muted">{mailConfigured() ? "Yeni talepler e-posta ile de bildirilir." : "E-posta bildirimi yapılandırılmadı; yeni talepleri buradan takip edin."} Kâr hesabı liste fiyatı (KDV hariç) ile alış fiyatı arasındaki farktır; baskı ve ambalaj dahil değildir.</p>
       {quotes.length > 0 && (
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           <ProfitSummary title="Kazanılan teklifler" profits={won} />
@@ -73,6 +75,16 @@ export default async function AdminQuotes() {
                     })}
                   </tbody>
                 </table>
+              </div>
+              <div className="mt-5 border-t border-line pt-4">
+                <RecordButton
+                  url="/api/admin/quotes"
+                  method="DELETE"
+                  body={{ id: q.id }}
+                  label="Teklifi sil"
+                  danger
+                  confirmText={`${q.id} (${q.contact.company}) teklifi${q.attachment ? " ve ekli dosyası" : ""} kalıcı olarak silinecek. Bu işlem geri alınamaz. Emin misiniz?`}
+                />
               </div>
             </details>
           ))}

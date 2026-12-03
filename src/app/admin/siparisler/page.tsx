@@ -1,4 +1,5 @@
 import { OrderActions } from "@/components/admin/OrderActions";
+import { RecordButton } from "@/components/admin/RecordButton";
 import { formatMoney } from "@/lib/catalog/pricing";
 import { isTestMode, paymentsEnabled } from "@/lib/payment/odemeix";
 import { ORDER_STATUS_LABEL, listOrders } from "@/lib/server/orders";
@@ -14,7 +15,9 @@ const TONE: Record<string, string> = {
 };
 
 export default async function AdminOrders() {
-  const orders = await listOrders();
+  const all = await listOrders();
+  const orders = all.filter((o) => !o.deletedAt);
+  const deleted = all.filter((o) => o.deletedAt);
   const paid = orders.filter((o) => o.status === "paid");
   return (
     <div>
@@ -62,8 +65,15 @@ export default async function AdminOrders() {
                       </li>
                     ))}
                   </ul>
-                  <div className="pt-3">
+                  <div className="flex flex-wrap items-center gap-2 pt-3">
                     <OrderActions id={o.id} canRefund={o.status === "paid"} />
+                    <RecordButton
+                      url={`/api/admin/orders/${o.id}`}
+                      method="DELETE"
+                      label="Sil"
+                      danger
+                      confirmText={`${o.id} (${o.contact.company}) siparişi listeden silinsin mi?${o.status === "paid" ? "\n\nBu sipariş ÖDENMİŞ. Silmek parayı iade etmez ve tutar tahsilat toplamından düşer." : ""}\n\nAşağıdaki "Silinen siparişler" bölümünden geri alabilirsiniz.`}
+                    />
                   </div>
                 </div>
                 <table className="w-full text-xs [&_td]:px-1.5 [&_th]:px-1.5">
@@ -87,6 +97,22 @@ export default async function AdminOrders() {
             </details>
           ))}
         </div>
+      )}
+      {deleted.length > 0 && (
+        <details className="mt-8 rounded-card border border-line bg-paper p-5 text-sm">
+          <summary className="cursor-pointer text-muted">Silinen siparişler ({deleted.length})</summary>
+          <ul className="mt-4 space-y-2">
+            {deleted.map((o) => (
+              <li key={o.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-line pt-2">
+                <span className="font-mono text-xs">{o.id}</span>
+                <span>{o.contact.company}</span>
+                <span>{formatMoney(o.paidTotal ?? o.amount)}</span>
+                <span className="text-xs text-muted">{ORDER_STATUS_LABEL[o.status]}</span>
+                <RecordButton url={`/api/admin/orders/${o.id}`} method="PATCH" label="Geri al" />
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
     </div>
   );

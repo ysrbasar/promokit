@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/auth/admin";
 import { OdemeixError, getPaymentStatus, refundPayment } from "@/lib/payment/odemeix";
-import { applyPaymentStatus, getOrder, saveOrder } from "@/lib/server/orders";
+import { applyPaymentStatus, getOrder, saveOrder, setOrderDeleted } from "@/lib/server/orders";
 
 /** POST /api/admin/orders/{id}  { action: "refresh" | "refund", amount?: number } */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -28,3 +28,17 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ error: msg }, { status: 502 });
   }
 }
+
+type Ctx = { params: Promise<{ id: string }> };
+
+async function mark(params: Ctx["params"], deleted: boolean) {
+  const denied = await requireAdminApi();
+  if (denied) return denied;
+  const ok = await setOrderDeleted((await params).id, deleted);
+  return ok ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "Sipariş bulunamadı" }, { status: 404 });
+}
+
+/** Siparişi panelden kaldırır (ödeme iade edilmez, kayıt geri alınabilir) */
+export const DELETE = (_req: Request, { params }: Ctx) => mark(params, true);
+/** Silinen siparişi geri getirir */
+export const PATCH = (_req: Request, { params }: Ctx) => mark(params, false);

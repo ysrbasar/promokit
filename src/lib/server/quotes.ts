@@ -11,7 +11,7 @@ import {
   type StoredQuote,
 } from "../quote/schema";
 import { RUNTIME_DIR, readJson, writeJson } from "./jsonStore";
-import { listNames, writeData } from "./storage";
+import { listNames, removeData, writeData } from "./storage";
 import { quotePrint } from "../config/printPricing";
 import { computeProfit, type ProfitLine } from "../quote/profit";
 import { getCosts, unitCost } from "./costs";
@@ -19,7 +19,7 @@ import { getCatalog, getSettings } from "./repositories";
 
 /**
  * QuoteService: teklif taleplerini doğrular ve kalıcı olarak saklar.
- * E-posta/CRM entegrasyonu YAPILANDIRILMAMIŞTIR; talepler yönetim panelinde listelenir.
+ * Talepler yönetim panelinde listelenir; e-posta bildirimi mail.ts'te.
  */
 
 const QUOTES_DIR = path.join(RUNTIME_DIR, "quotes");
@@ -114,6 +114,16 @@ export async function updateQuoteStatus(id: string, status: QuoteStatus) {
   const q = await readJson<StoredQuote>(file);
   if (!q) throw new QuoteError("Teklif bulunamadı");
   await writeJson(file, { ...q, status });
+}
+
+/** Teklifi ve yüklenen dosyasını kalıcı olarak siler */
+export async function deleteQuote(id: string) {
+  if (!/^T-\d{8}-[A-Z0-9]{6}$/.test(id)) throw new QuoteError("Geçersiz teklif numarası");
+  const file = path.join(QUOTES_DIR, `${id}.json`);
+  const q = await readJson<StoredQuote>(file);
+  if (!q) throw new QuoteError("Teklif bulunamadı");
+  if (q.attachment) await removeData(path.join(UPLOADS_DIR, path.basename(q.attachment.storedAs)));
+  await removeData(file);
 }
 
 /** Yönetim paneli: teklif + satır fiyatları + kâr. Eski kayıtlarda fiyat yoksa güncel katalogdan tahmin edilir. */
